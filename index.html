@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>元素マスター（1〜36番・周期表対応）</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Noto Sans JP & Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 3D フリップカードのスタイル */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* 周期表のグリッド（18族） */
+        .periodic-grid {
+            display: grid;
+            grid-template-columns: 28px repeat(18, minmax(56px, 1fr));
+            gap: 5px;
+            min-width: 1080px;
+        }
+
+        /* スムーズなフェードアニメーション */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-sm">
+                        <i class="ph-bold ph-atom text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-extrabold tracking-tight text-slate-900 leading-tight">元素マスター</h1>
+                        <p class="text-[11px] font-medium text-slate-500">原子番号1〜36番（H〜Kr）対応</p>
+                    </div>
+                </div>
+                <!-- モバイル用リセットボタン -->
+                <button onclick="openResetModal()" class="sm:hidden p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors" title="進捗をリセット">
+                    <i class="ph ph-trash text-lg"></i>
+                </button>
+            </div>
+
+            <!-- 進捗バー -->
+            <div class="flex items-center gap-3 flex-1 sm:max-w-xs">
+                <div class="flex-1">
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                        <span class="text-slate-600">習得の進捗</span>
+                        <span class="text-indigo-600"><span id="progress-count">0</span> / <span id="total-count">36</span> (<span id="progress-percent">0</span>%)</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-600 to-cyan-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+                <!-- PC用リセットボタン -->
+                <button onclick="openResetModal()" class="hidden sm:flex p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors" title="進捗をリセット">
+                    <i class="ph ph-trash text-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 学習モード切り替えタブ -->
+        <div class="max-w-6xl mx-auto px-4 flex gap-1 sm:gap-2 border-t border-slate-100 pt-1">
+            <button onclick="switchTab('flashcard')" id="tab-flashcard" class="tab-btn flex-1 py-2.5 px-3 text-sm font-bold rounded-t-xl flex items-center justify-center gap-1.5 transition-all border-b-2 border-indigo-600 text-indigo-600 bg-indigo-50/50">
+                <i class="ph-bold ph-cards text-lg"></i>
+                <span>単語帳</span>
+            </button>
+            <button onclick="switchTab('quiz')" id="tab-quiz" class="tab-btn flex-1 py-2.5 px-3 text-sm font-bold rounded-t-xl flex items-center justify-center gap-1.5 transition-all border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50">
+                <i class="ph-bold ph-exam text-lg"></i>
+                <span>4択クイズ</span>
+            </button>
+            <button onclick="switchTab('periodic')" id="tab-periodic" class="tab-btn flex-1 py-2.5 px-3 text-sm font-bold rounded-t-xl flex items-center justify-center gap-1.5 transition-all border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50">
+                <i class="ph-bold ph-table text-lg"></i>
+                <span>周期表</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+        <!-- ==========================================
+             1. フラッシュカード（単語帳）モード
+             ========================================== -->
+        <section id="view-flashcard" class="max-w-3xl mx-auto animate-fade-in">
+            <!-- コントロールバー -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5 bg-white p-3 rounded-2xl shadow-sm border border-slate-200/80">
+                <div class="flex items-center gap-2">
+                    <select id="fc-range" onchange="initFlashcards()" class="text-sm font-semibold bg-slate-100 hover:bg-slate-200/70 text-slate-700 rounded-xl px-3 py-2 outline-none cursor-pointer transition-colors">
+                        <option value="all" selected>すべて (1〜36番)</option>
+                        <option value="1-20">1〜20番（テスト定番）</option>
+                        <option value="21-36">21〜36番（第4周期）</option>
+                        <option value="unlearned">未習得のみ</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="fc-counter" class="text-sm font-bold text-slate-500 px-2">1 / 36</span>
+                    <button onclick="shuffleFlashcards()" class="flex items-center gap-1.5 text-sm font-bold px-3 py-2 rounded-xl bg-indigo-50 text-indigo-600 hover:bg-indigo-100 active:scale-95 transition-all">
+                        <i class="ph-bold ph-shuffle"></i>
+                        <span>シャッフル</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 空の状態 -->
+            <div id="fc-empty" class="hidden bg-white rounded-3xl p-10 text-center shadow-sm border border-slate-200">
+                <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="ph-bold ph-confetti text-3xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-800 mb-2">1〜36番をすべて覚えました！</h3>
+                <p class="text-slate-500 text-sm mb-6">「未習得のみ」は0件です。4択クイズや周期表で総復習しましょう。</p>
+                <button onclick="document.getElementById('fc-range').value='all'; initFlashcards();" class="px-6 py-3 bg-indigo-600 text-white font-bold rounded-xl shadow hover:bg-indigo-700 transition-all">
+                    すべての元素を表示する
+                </button>
+            </div>
+
+            <!-- カード本体 -->
+            <div id="fc-stage" class="flex flex-col items-center">
+                <div class="w-full max-w-md h-80 sm:h-96 perspective-1000 cursor-pointer group" onclick="flipCard()">
+                    <div id="fc-card-inner" class="relative w-full h-full transform-style-3d">
+                        
+                        <!-- 表面（元素記号） -->
+                        <div class="absolute inset-0 backface-hidden bg-white rounded-3xl shadow-md border-2 border-slate-200/80 flex flex-col items-center justify-between p-6 select-none hover:border-indigo-300 transition-colors">
+                            <div class="w-full flex items-center justify-between">
+                                <span id="fc-front-number" class="text-sm font-extrabold px-3 py-1 rounded-full bg-slate-100 text-slate-600">No. 1</span>
+                                <span id="fc-front-learned-badge" class="hidden text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 flex items-center gap-1">
+                                    <i class="ph-bold ph-check-circle"></i> 覚えた
+                                </span>
+                            </div>
+                            <div class="flex flex-col items-center justify-center">
+                                <div id="fc-front-symbol" class="text-8xl sm:text-9xl font-black tracking-tight text-slate-800">H</div>
+                            </div>
+                            <div class="text-xs font-semibold text-slate-400 flex items-center gap-1.5 group-hover:text-indigo-500 transition-colors">
+                                <i class="ph-bold ph-hand-tap text-base"></i> タップして答えを見る
+                            </div>
+                        </div>
+
+                        <!-- 裏面（詳細情報） -->
+                        <div class="absolute inset-0 backface-hidden rotate-y-180 bg-white rounded-3xl shadow-md border-2 border-indigo-200 flex flex-col justify-between p-6 select-none">
+                            <div class="w-full flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span id="fc-back-number" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">No. 1</span>
+                                    <span id="fc-back-category" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700">非金属</span>
+                                </div>
+                                <span id="fc-back-weight" class="text-xs font-semibold text-slate-500">原子量: 1.008</span>
+                            </div>
+
+                            <div class="text-center my-2">
+                                <div id="fc-back-symbol" class="text-2xl font-black text-indigo-600 mb-1">H</div>
+                                <div id="fc-back-name" class="text-4xl font-black text-slate-900 mb-1">水素</div>
+                                <div id="fc-back-en" class="text-sm font-medium text-slate-500">すいそ / Hydrogen</div>
+                            </div>
+
+                            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100">
+                                <div class="text-[11px] font-bold text-slate-400 mb-1 flex items-center gap-1">
+                                    <i class="ph-bold ph-lightbulb text-amber-500"></i> 豆知識・覚え方ヒント
+                                </div>
+                                <p id="fc-back-trivia" class="text-sm text-slate-700 leading-relaxed font-medium"></p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- 操作ボタン -->
+                <div class="w-full max-w-md mt-6 flex items-center justify-between gap-3">
+                    <button onclick="prevCard()" class="flex-1 py-3.5 px-4 bg-white border border-slate-200 rounded-2xl shadow-sm font-bold text-slate-700 hover:bg-slate-50 active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                        <i class="ph-bold ph-caret-left text-lg"></i> 前へ
+                    </button>
+                    
+                    <button id="fc-toggle-learned" onclick="toggleCurrentLearned()" class="flex-[1.5] py-3.5 px-4 rounded-2xl shadow-sm font-bold active:scale-95 transition-all flex items-center justify-center gap-2 border-2 border-emerald-500 bg-white text-emerald-600 hover:bg-emerald-50">
+                        <i class="ph-bold ph-check text-lg"></i>
+                        <span id="fc-learned-text">覚えた！</span>
+                    </button>
+
+                    <button onclick="nextCard()" class="flex-1 py-3.5 px-4 bg-white border border-slate-200 rounded-2xl shadow-sm font-bold text-slate-700 hover:bg-slate-50 active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                        次へ <i class="ph-bold ph-caret-right text-lg"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             2. 4択クイズモード
+             ========================================== -->
+        <section id="view-quiz" class="hidden animate-fade-in">
+            
+            <!-- クイズ設定画面 -->
+            <div id="quiz-setup" class="max-w-lg mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80">
+                <div class="text-center mb-6">
+                    <div class="w-14 h-14 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                        <i class="ph-bold ph-lightning text-3xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-black text-slate-900">4択クイズに挑戦</h2>
+                    <p class="text-sm text-slate-500 mt-1">出題形式と範囲を選んでスタートしよう！</p>
+                </div>
+
+                <div class="space-y-5">
+                    <!-- 出題形式 -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">出題形式</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="quiz-mode" value="symToName" checked class="peer sr-only">
+                                <div class="p-3 text-center rounded-xl border-2 border-slate-200 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 font-bold text-sm text-slate-600 transition-all">
+                                    記号 → 名前
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="quiz-mode" value="nameToSym" class="peer sr-only">
+                                <div class="p-3 text-center rounded-xl border-2 border-slate-200 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 font-bold text-sm text-slate-600 transition-all">
+                                    名前 → 記号
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="quiz-mode" value="numToName" class="peer sr-only">
+                                <div class="p-3 text-center rounded-xl border-2 border-slate-200 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 font-bold text-sm text-slate-600 transition-all">
+                                    番号 → 元素
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 出題範囲 -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">出題範囲</label>
+                        <select id="quiz-range" class="w-full p-3.5 rounded-xl bg-slate-50 border-2 border-slate-200 font-bold text-slate-700 outline-none focus:border-indigo-500">
+                            <option value="all" selected>すべて (1〜36番)</option>
+                            <option value="1-20">1〜20番（テスト定番）</option>
+                            <option value="21-36">21〜36番（第4周期）</option>
+                        </select>
+                    </div>
+
+                    <!-- 問題数 -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">問題数</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="quiz-count" value="5" class="peer sr-only">
+                                <div class="p-2.5 text-center rounded-xl border-2 border-slate-200 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 font-bold text-sm text-slate-600">5問</div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="quiz-count" value="10" checked class="peer sr-only">
+                                <div class="p-2.5 text-center rounded-xl border-2 border-slate-200 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 font-bold text-sm text-slate-600">10問</div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="quiz-count" value="16" class="peer sr-only">
+                                <div class="p-2.5 text-center rounded-xl border-2 border-slate-200 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 font-bold text-sm text-slate-600">16問</div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button onclick="startQuiz()" class="w-full py-4 mt-2 bg-gradient-to-r from-indigo-600 to-blue-500 text-white font-extrabold text-lg rounded-2xl shadow-md hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                        <i class="ph-bold ph-play-circle text-2xl"></i> スタート！
+                    </button>
+                </div>
+            </div>
+
+            <!-- クイズ実行画面 -->
+            <div id="quiz-active" class="hidden max-w-lg mx-auto">
+                <div class="flex items-center justify-between mb-4 px-1">
+                    <button onclick="quitQuiz()" class="text-sm font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1">
+                        <i class="ph-bold ph-x"></i> 中断する
+                    </button>
+                    <div class="flex items-center gap-3">
+                        <span class="text-sm font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">
+                            正解: <span id="quiz-score-live">0</span>
+                        </span>
+                        <span class="text-sm font-extrabold text-slate-600">
+                            <span id="quiz-q-current">1</span> / <span id="quiz-q-total">10</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 進捗バー -->
+                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden mb-5">
+                    <div id="quiz-progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 10%"></div>
+                </div>
+
+                <!-- 問題カード -->
+                <div class="bg-white rounded-3xl p-8 text-center shadow-sm border border-slate-200/80 mb-5">
+                    <p id="quiz-question-label" class="text-xs font-bold text-indigo-600 uppercase tracking-wider mb-3">この元素記号の名前は？</p>
+                    <div id="quiz-question-main" class="text-6xl sm:text-7xl font-black text-slate-900 my-2">Fe</div>
+                </div>
+
+                <!-- 選択肢 -->
+                <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4"></div>
+
+                <!-- フィードバック＆次へボタン -->
+                <div id="quiz-feedback" class="hidden rounded-2xl p-4 mb-4 flex items-center justify-between gap-3 animate-fade-in">
+                    <div class="flex items-center gap-3">
+                        <i id="quiz-feedback-icon" class="text-3xl"></i>
+                        <div>
+                            <div id="quiz-feedback-title" class="font-extrabold text-base">正解！</div>
+                            <div id="quiz-feedback-detail" class="text-xs font-medium opacity-90"></div>
+                        </div>
+                    </div>
+                    <button onclick="nextQuestion()" id="quiz-next-btn" class="px-5 py-2.5 bg-slate-900 text-white font-bold text-sm rounded-xl hover:bg-slate-800 active:scale-95 transition-all shrink-0">
+                        次へ
+                    </button>
+                </div>
+            </div>
+
+            <!-- クイズ結果画面 -->
+            <div id="quiz-result" class="hidden max-w-lg mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 text-center">
+                <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 bg-indigo-100 text-indigo-600">
+                    <i class="ph-bold ph-trophy text-3xl"></i>
+                </div>
+                <h2 id="result-message" class="text-2xl font-black text-slate-900 mb-1">おつかれさま！</h2>
+                <div class="text-5xl font-black text-indigo-600 my-4">
+                    <span id="result-score">8</span> <span class="text-2xl text-slate-400">/ <span id="result-total">10</span></span>
+                </div>
+
+                <!-- 間違えた問題の復習リスト -->
+                <div id="result-wrong-section" class="hidden text-left mt-6 pt-5 border-t border-slate-100">
+                    <h3 class="text-sm font-bold text-rose-600 mb-3 flex items-center gap-1.5">
+                        <i class="ph-bold ph-warning-circle"></i> 間違えた問題の復習
+                    </h3>
+                    <div id="result-wrong-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
+                    <button onclick="retryWrongQuestions()" id="btn-retry-wrong" class="hidden py-3.5 px-4 bg-rose-500 text-white font-bold rounded-2xl hover:bg-rose-600 active:scale-95 transition-all">
+                        間違えた問題だけ復習
+                    </button>
+                    <button onclick="resetQuizToSetup()" class="py-3.5 px-4 bg-indigo-600 text-white font-bold rounded-2xl hover:bg-indigo-700 active:scale-95 transition-all flex-1 sm:col-span-2" id="btn-quiz-restart">
+                        もう一度挑戦する
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             3. 周期表（18族 × 4周期）モード
+             ========================================== -->
+        <section id="view-periodic" class="hidden animate-fade-in">
+            <!-- フィルター＆検索バー -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 mb-4 space-y-3">
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <i class="ph-bold ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="pt-search" oninput="updatePeriodicHighlights()" placeholder="記号・名前・番号でハイライト検索 (例: Fe, 鉄, 26)" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:border-indigo-500 focus:bg-white transition-all">
+                    </div>
+                    <label class="flex items-center gap-2 text-sm font-bold text-slate-700 cursor-pointer bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200 select-none shrink-0">
+                        <input type="checkbox" id="pt-only-unlearned" onchange="updatePeriodicHighlights()" class="w-4 h-4 accent-indigo-600 rounded">
+                        <span>未習得のみハイライト</span>
+                    </label>
+                </div>
+
+                <!-- 分類フィルターチップ -->
+                <div class="flex flex-wrap gap-1.5" id="pt-category-filters"></div>
+            </div>
+
+            <!-- スマホ向けスクロールヒント -->
+            <div class="md:hidden text-xs font-semibold text-slate-400 mb-2 flex items-center gap-1.5 px-1">
+                <i class="ph-bold ph-arrows-left-right text-sm"></i> 横にスクロールして全体を表示できます
+            </div>
+
+            <!-- 周期表本体 -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200/80 overflow-x-auto">
+                <div id="periodic-table-grid" class="periodic-grid">
+                    <!-- JSで18族×4周期のマスを生成 -->
+                </div>
+            </div>
+
+            <!-- 凡例（色分け） -->
+            <div class="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs font-bold text-slate-600" id="pt-legend"></div>
+        </section>
+
+    </main>
+
+    <!-- フッター -->
+    <footer class="text-center py-6 text-xs text-slate-400 font-medium">
+        元素マスター — 学習進捗はブラウザに自動保存されます
+    </footer>
+
+    <!-- 詳細モーダル -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onclick="closeDetailModal()">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-200 animate-fade-in" onclick="event.stopPropagation()">
+            <div class="flex items-start justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span id="modal-number" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">No. 1</span>
+                    <span id="modal-category" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700">非金属</span>
+                </div>
+                <button onclick="closeDetailModal()" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <div class="text-center my-4">
+                <div id="modal-symbol" class="text-6xl font-black text-slate-900 mb-1">H</div>
+                <div id="modal-name" class="text-3xl font-black text-indigo-600">水素</div>
+                <div id="modal-en" class="text-sm font-medium text-slate-500 mt-1">すいそ / Hydrogen</div>
+                <div id="modal-weight" class="text-xs font-semibold text-slate-400 mt-2">原子量: 1.008</div>
+            </div>
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 mb-5">
+                <div class="text-xs font-bold text-slate-400 mb-1 flex items-center gap-1">
+                    <i class="ph-bold ph-lightbulb text-amber-500"></i> 豆知識・覚え方ヒント
+                </div>
+                <p id="modal-trivia" class="text-sm text-slate-700 leading-relaxed font-medium"></p>
+            </div>
+            <button id="modal-toggle-learned" onclick="toggleModalLearned()" class="w-full py-3.5 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all">
+                <i class="ph-bold ph-check"></i> 覚えた！
+            </button>
+        </div>
+    </div>
+
+    <!-- リセット確認モーダル -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-xl text-center animate-fade-in">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3">
+                <i class="ph-bold ph-warning text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900 mb-1">進捗をリセットしますか？</h3>
+            <p class="text-xs text-slate-500 mb-5">1〜36番の「覚えた！」記録がすべて消去されます。</p>
+            <div class="flex gap-2">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 transition-colors">キャンセル</button>
+                <button onclick="confirmResetProgress()" class="flex-1 py-2.5 bg-rose-500 text-white font-bold rounded-xl hover:bg-rose-600 transition-colors">リセット</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 元素データ（原子番号1〜36番のみ）
+         * period: 周期 (1〜4), group: 族 (1〜18)
+         */
+        const ELEMENTS = [
+            // 第1周期
+            { num: 1,  sym: "H",  name: "水素",         kana: "すいそ",       en: "Hydrogen",  cat: "非金属",         isMetal: false, weight: "1.008", period: 1, group: 1,  trivia: "宇宙で最も多く存在する最も軽い元素。燃やすと水（H₂O）になる。" },
+            { num: 2,  sym: "He", name: "ヘリウム",     kana: "へりうむ",     en: "Helium",    cat: "希ガス",         isMetal: false, weight: "4.003", period: 1, group: 18, trivia: "燃えず非常に軽いため、風船や飛行船に使われる。声が高くなる実験でも有名。" },
+            // 第2周期
+            { num: 3,  sym: "Li", name: "リチウム",     kana: "りちうむ",     en: "Lithium",   cat: "アルカリ金属",   isMetal: true,  weight: "6.94",  period: 2, group: 1,  trivia: "最も軽い金属。スマホやPCのリチウムイオン電池の材料として大活躍。" },
+            { num: 4,  sym: "Be", name: "ベリリウム",   kana: "べりりうむ",   en: "Beryllium", cat: "アルカリ土類金属", isMetal: true,  weight: "9.012", period: 2, group: 2,  trivia: "宝石のエメラルドに含まれる。軽くて丈夫なため宇宙望遠鏡の鏡などにも。" },
+            { num: 5,  sym: "B",  name: "ホウ素",       kana: "ほうそ",       en: "Boron",     cat: "半金属",         isMetal: false, weight: "10.81", period: 2, group: 13, trivia: "耐熱ガラスや、スライム作りの材料（ホウ砂）に含まれている。" },
+            { num: 6,  sym: "C",  name: "炭素",         kana: "たんそ",       en: "Carbon",    cat: "非金属",         isMetal: false, weight: "12.01", period: 2, group: 14, trivia: "鉛筆の芯（黒鉛）もダイヤモンドも炭素。生物を作る有機物の中心。" },
+            { num: 7,  sym: "N",  name: "窒素",         kana: "ちっそ",       en: "Nitrogen",  cat: "非金属",         isMetal: false, weight: "14.01", period: 2, group: 15, trivia: "空気の約78%を占める気体。ポテチの袋に詰めて酸化を防ぐのにも使われる。" },
+            { num: 8,  sym: "O",  name: "酸素",         kana: "さんそ",       en: "Oxygen",    cat: "非金属",         isMetal: false, weight: "16.00", period: 2, group: 16, trivia: "空気の約21%を占める。私たちの呼吸や物が燃えるのに欠かせない。" },
+            { num: 9,  sym: "F",  name: "フッ素",       kana: "ふっそ",       en: "Fluorine",  cat: "ハロゲン",       isMetal: false, weight: "19.00", period: 2, group: 17, trivia: "最も反応性が高い非金属。虫歯予防の歯磨き粉や焦げないフライパンに。" },
+            { num: 10, sym: "Ne", name: "ネオン",       kana: "ねおん",       en: "Neon",      cat: "希ガス",         isMetal: false, weight: "20.18", period: 2, group: 18, trivia: "電気を流すと鮮やかな赤橙色に光るため、街のネオンサインに使われる。" },
+            // 第3周期
+            { num: 11, sym: "Na", name: "ナトリウム",   kana: "なとりうむ",   en: "Sodium",    cat: "アルカリ金属",   isMetal: true,  weight: "22.99", period: 3, group: 1,  trivia: "水と激しく反応する柔らかい金属。食塩（塩化ナトリウム）の成分。" },
+            { num: 12, sym: "Mg", name: "マグネシウム", kana: "まぐねしうむ", en: "Magnesium", cat: "アルカリ土類金属", isMetal: true,  weight: "24.31", period: 3, group: 2,  trivia: "燃やすとまぶしい白い光を放つ。豆腐のにがりや花火に使われる。" },
+            { num: 13, sym: "Al", name: "アルミニウム", kana: "あるみにうむ", en: "Aluminium", cat: "典型金属",       isMetal: true,  weight: "26.98", period: 3, group: 13, trivia: "1円玉やアルミ缶、アルミホイルの材料。軽くて錆びにくい金属。" },
+            { num: 14, sym: "Si", name: "ケイ素",       kana: "けいそ",       en: "Silicon",   cat: "半金属",         isMetal: false, weight: "28.09", period: 3, group: 14, trivia: "ガラスや砂の主成分。スマホの頭脳である半導体（シリコン）に不可欠。" },
+            { num: 15, sym: "P",  name: "リン",         kana: "りん",         en: "Phosphorus",cat: "非金属",         isMetal: false, weight: "30.97", period: 3, group: 15, trivia: "マッチの側薬や骨・DNAの成分。植物の肥料の三要素の一つ。" },
+            { num: 16, sym: "S",  name: "硫黄",         kana: "いおう",       en: "Sulfur",    cat: "非金属",         isMetal: false, weight: "32.06", period: 3, group: 16, trivia: "黄色の固体。温泉の匂いの元や、火薬・ゴムを丈夫にするのに利用。" },
+            { num: 17, sym: "Cl", name: "塩素",         kana: "えんそ",       en: "Chlorine",  cat: "ハロゲン",       isMetal: false, weight: "35.45", period: 3, group: 17, trivia: "黄緑色で刺激臭のある気体。プールの消毒や漂白剤に使われる。" },
+            { num: 18, sym: "Ar", name: "アルゴン",     kana: "あるごん",     en: "Argon",     cat: "希ガス",         isMetal: false, weight: "39.95", period: 3, group: 18, trivia: "空気中に約0.9%含まれる。電球のフィラメントを守る封入ガスに。" },
+            // 第4周期
+            { num: 19, sym: "K",  name: "カリウム",     kana: "かりうむ",     en: "Potassium", cat: "アルカリ金属",   isMetal: true,  weight: "39.10", period: 4, group: 1,  trivia: "バナナなどに多く含まれる必須ミネラル。水と激しく反応する金属。" },
+            { num: 20, sym: "Ca", name: "カルシウム",   kana: "かるしうむ",   en: "Calcium",   cat: "アルカリ土類金属", isMetal: true,  weight: "40.08", period: 4, group: 2,  trivia: "骨や歯の主成分。黒板のチョークや石灰岩にも含まれている。" },
+            { num: 21, sym: "Sc", name: "スカンジウム", kana: "すかんじうむ", en: "Scandium",  cat: "遷移元素",       isMetal: true,  weight: "44.96", period: 4, group: 3,  trivia: "語呂「スコップ(Sc)」。軽くて強いアルミ合金（自転車や野球バット）に。" },
+            { num: 22, sym: "Ti", name: "チタン",       kana: "ちたん",       en: "Titanium",  cat: "遷移元素",       isMetal: true,  weight: "47.87", period: 4, group: 4,  trivia: "軽くて強く、金属アレルギーを起こしにくいためメガネや人工骨に利用。" },
+            { num: 23, sym: "V",  name: "バナジウム",   kana: "ばなじうむ",   en: "Vanadium",  cat: "遷移元素",       isMetal: true,  weight: "50.94", period: 4, group: 5,  trivia: "非常に硬い工具（バナジウム鋼）や富士山の天然水で有名。" },
+            { num: 24, sym: "Cr", name: "クロム",       kana: "くろむ",       en: "Chromium",  cat: "遷移元素",       isMetal: true,  weight: "52.00", period: 4, group: 6,  trivia: "錆びにくく美しい光沢がある。ステンレス鋼の材料やメッキに使われる。" },
+            { num: 25, sym: "Mn", name: "マンガン",     kana: "まんがん",     en: "Manganese", cat: "遷移元素",       isMetal: true,  weight: "54.94", period: 4, group: 7,  trivia: "マンガン乾電池の材料や、鉄を丈夫にする添加剤として使われる。" },
+            { num: 26, sym: "Fe", name: "鉄",           kana: "てつ",         en: "Iron",      cat: "遷移元素",       isMetal: true,  weight: "55.85", period: 4, group: 8,  trivia: "社会で最も多く使われる金属。血液中のヘモグロビンにも含まれる。" },
+            { num: 27, sym: "Co", name: "コバルト",     kana: "こばると",     en: "Cobalt",    cat: "遷移元素",       isMetal: true,  weight: "58.93", period: 4, group: 9,  trivia: "鮮やかな青色（コバルトブルー）の顔料や、強力な磁石の材料。" },
+            { num: 28, sym: "Ni", name: "ニッケル",     kana: "にっける",     en: "Nickel",    cat: "遷移元素",       isMetal: true,  weight: "58.69", period: 4, group: 10, trivia: "50円玉や100円玉（白銅貨）の材料。錆びにくく磁石につく。" },
+            { num: 29, sym: "Cu", name: "銅",           kana: "どう",         en: "Copper",    cat: "遷移元素",       isMetal: true,  weight: "63.55", period: 4, group: 11, trivia: "10円玉や電線の材料。電気や熱を非常に伝えやすい赤褐色の金属。" },
+            { num: 30, sym: "Zn", name: "亜鉛",         kana: "あえん",       en: "Zinc",      cat: "遷移元素",       isMetal: true,  weight: "65.38", period: 4, group: 12, trivia: "乾電池のマイナス極や、鉄のサビ止め（トタン）に使われる。" },
+            { num: 31, sym: "Ga", name: "ガリウム",     kana: "がりうむ",     en: "Gallium",   cat: "典型金属",       isMetal: true,  weight: "69.72", period: 4, group: 13, trivia: "融点が約30℃と低く、手のひらの体温で溶ける不思議な金属。" },
+            { num: 32, sym: "Ge", name: "ゲルマニウム", kana: "げるまにうむ", en: "Germanium", cat: "半金属",         isMetal: false, weight: "72.63", period: 4, group: 14, trivia: "半導体材料として初期のトランジスタや光ファイバーに利用された。" },
+            { num: 33, sym: "As", name: "ヒ素",         kana: "ひそ",         en: "Arsenic",   cat: "半金属",         isMetal: false, weight: "74.92", period: 4, group: 15, trivia: "毒物として知られるが、半導体（ガリウムヒ素）としてLEDにも使われる。" },
+            { num: 34, sym: "Se", name: "セレン",       kana: "せれん",       en: "Selenium",  cat: "非金属",         isMetal: false, weight: "78.97", period: 4, group: 16, trivia: "光が当たると電気を通す性質があり、コピー機の感光体に使われる。" },
+            { num: 35, sym: "Br", name: "臭素",         kana: "しゅうそ",     en: "Bromine",   cat: "ハロゲン",       isMetal: false, weight: "79.90", period: 4, group: 17, trivia: "常温で液体の唯一の非金属元素。赤褐色で強い刺激臭がある。" },
+            { num: 36, sym: "Kr", name: "クリプトン",   kana: "くりぷとん",   en: "Krypton",   cat: "希ガス",         isMetal: false, weight: "83.80", period: 4, group: 18, trivia: "明るい電球（クリプトン球）や断熱窓の封入ガスに使われる。" }
+        ];
+
+        // 分類ごとの色スタイル（周期表・モーダル・凡例で共通）
+        const CATEGORY_STYLES = {
+            "アルカリ金属":     { cell: "bg-rose-50 border-rose-200 hover:bg-rose-100 text-rose-900",         badge: "bg-rose-100 text-rose-700",       dot: "bg-rose-400" },
+            "アルカリ土類金属": { cell: "bg-orange-50 border-orange-200 hover:bg-orange-100 text-orange-900", badge: "bg-orange-100 text-orange-700",   dot: "bg-orange-400" },
+            "遷移元素":         { cell: "bg-amber-50 border-amber-200 hover:bg-amber-100 text-amber-900",     badge: "bg-amber-100 text-amber-700",     dot: "bg-amber-400" },
+            "典型金属":         { cell: "bg-emerald-50 border-emerald-200 hover:bg-emerald-100 text-emerald-900", badge: "bg-emerald-100 text-emerald-700", dot: "bg-emerald-400" },
+            "半金属":           { cell: "bg-lime-50 border-lime-200 hover:bg-lime-100 text-lime-900",         badge: "bg-lime-100 text-lime-700",       dot: "bg-lime-400" },
+            "非金属":           { cell: "bg-sky-50 border-sky-200 hover:bg-sky-100 text-sky-900",             badge: "bg-sky-100 text-sky-700",         dot: "bg-sky-400" },
+            "ハロゲン":         { cell: "bg-teal-50 border-teal-200 hover:bg-teal-100 text-teal-900",         badge: "bg-teal-100 text-teal-700",       dot: "bg-teal-400" },
+            "希ガス":           { cell: "bg-purple-50 border-purple-200 hover:bg-purple-100 text-purple-900", badge: "bg-purple-100 text-purple-700",   dot: "bg-purple-400" }
+        };
+
+        // フィルター用チップの定義
+        const PT_FILTERS = [
+            { id: "all",       label: "すべて" },
+            { id: "metal",     label: "金属" },
+            { id: "nonmetal",  label: "非金属" },
+            ...Object.keys(CATEGORY_STYLES).map(cat => ({ id: cat, label: cat }))
+        ];
+
+        // 状態管理
+        const STORAGE_KEY = 'element_master_1_36_v1';
+        let learnedSet = new Set();
+
+        let fcDeck = [];
+        let fcIndex = 0;
+        let isFlipped = false;
+
+        let quizMode = 'symToName';
+        let quizQuestions = [];
+        let quizCurrentIndex = 0;
+        let quizScore = 0;
+        let quizWrongList = [];
+        let quizAnswered = false;
+
+        let activePtFilter = 'all';
+        let modalElementNum = null;
+
+        /**
+         * 初期化
+         */
+        function initApp() {
+            loadProgress();
+            updateProgressUI();
+            initFlashcards();
+            initPeriodicFiltersAndLegend();
+            renderPeriodicTable();
+        }
+
+        function loadProgress() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const arr = JSON.parse(saved);
+                    if (Array.isArray(arr)) {
+                        learnedSet = new Set(arr.filter(n => n >= 1 && n <= 36));
+                    }
+                }
+            } catch (e) {
+                console.warn('localStorage読み込みエラー:', e);
+            }
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify([...learnedSet]));
+            } catch (e) {
+                console.warn('localStorage保存エラー:', e);
+            }
+            updateProgressUI();
+        }
+
+        function updateProgressUI() {
+            const total = ELEMENTS.length; // 36
+            const learned = learnedSet.size;
+            const pct = Math.round((learned / total) * 100);
+            document.getElementById('progress-count').textContent = learned;
+            document.getElementById('total-count').textContent = total;
+            document.getElementById('progress-percent').textContent = pct;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+        }
+
+        function switchTab(tabName) {
+            ['flashcard', 'quiz', 'periodic'].forEach(name => {
+                const view = document.getElementById(`view-${name}`);
+                const btn = document.getElementById(`tab-${name}`);
+                if (name === tabName) {
+                    view.classList.remove('hidden');
+                    btn.className = 'tab-btn flex-1 py-2.5 px-3 text-sm font-bold rounded-t-xl flex items-center justify-center gap-1.5 transition-all border-b-2 border-indigo-600 text-indigo-600 bg-indigo-50/50';
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = 'tab-btn flex-1 py-2.5 px-3 text-sm font-bold rounded-t-xl flex items-center justify-center gap-1.5 transition-all border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50';
+                }
+            });
+
+            if (tabName === 'periodic') {
+                renderPeriodicTable();
+            } else if (tabName === 'flashcard') {
+                updateFlashcardUI();
+            }
+        }
+
+        function getElementsByRange(rangeVal) {
+            if (rangeVal === '1-20') return ELEMENTS.filter(e => e.num <= 20);
+            if (rangeVal === '21-36') return ELEMENTS.filter(e => e.num >= 21 && e.num <= 36);
+            if (rangeVal === 'unlearned') return ELEMENTS.filter(e => !learnedSet.has(e.num));
+            return [...ELEMENTS];
+        }
+
+        /* ==========================================
+         * 1. フラッシュカード機能
+         * ========================================== */
+        function initFlashcards() {
+            const rangeVal = document.getElementById('fc-range').value;
+            fcDeck = getElementsByRange(rangeVal);
+            fcIndex = 0;
+            resetCardFlip();
+            updateFlashcardUI();
+        }
+
+        function shuffleFlashcards() {
+            if (fcDeck.length <= 1) return;
+            for (let i = fcDeck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [fcDeck[i], fcDeck[j]] = [fcDeck[j], fcDeck[i]];
+            }
+            fcIndex = 0;
+            resetCardFlip();
+            updateFlashcardUI();
+        }
+
+        function resetCardFlip() {
+            isFlipped = false;
+            document.getElementById('fc-card-inner').classList.remove('rotate-y-180');
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            document.getElementById('fc-card-inner').classList.toggle('rotate-y-180', isFlipped);
+        }
+
+        function updateFlashcardUI() {
+            const emptyState = document.getElementById('fc-empty');
+            const stage = document.getElementById('fc-stage');
+            const counter = document.getElementById('fc-counter');
+
+            if (fcDeck.length === 0) {
+                emptyState.classList.remove('hidden');
+                stage.classList.add('hidden');
+                counter.textContent = '0 / 0';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            stage.classList.remove('hidden');
+
+            const el = fcDeck[fcIndex];
+            const learned = learnedSet.has(el.num);
+            const catStyle = CATEGORY_STYLES[el.cat]?.badge || "bg-slate-100 text-slate-700";
+
+            counter.textContent = `${fcIndex + 1} / ${fcDeck.length}`;
+            document.getElementById('fc-front-number').textContent = `No. ${el.num}`;
+            document.getElementById('fc-front-symbol').textContent = el.sym;
+            document.getElementById('fc-front-learned-badge').classList.toggle('hidden', !learned);
+
+            document.getElementById('fc-back-number').textContent = `No. ${el.num}`;
+            const catEl = document.getElementById('fc-back-category');
+            catEl.textContent = el.cat;
+            catEl.className = `text-xs font-bold px-2.5 py-1 rounded-full ${catStyle}`;
+            document.getElementById('fc-back-weight').textContent = `原子量: ${el.weight}`;
+            document.getElementById('fc-back-symbol').textContent = el.sym;
+            document.getElementById('fc-back-name').textContent = el.name;
+            document.getElementById('fc-back-en').textContent = `${el.kana} / ${el.en}`;
+            document.getElementById('fc-back-trivia').textContent = el.trivia;
+
+            const toggleBtn = document.getElementById('fc-toggle-learned');
+            const toggleText = document.getElementById('fc-learned-text');
+            if (learned) {
+                toggleBtn.className = "flex-[1.5] py-3.5 px-4 rounded-2xl shadow-sm font-bold active:scale-95 transition-all flex items-center justify-center gap-2 border-2 border-emerald-500 bg-emerald-500 text-white hover:bg-emerald-600";
+                toggleText.textContent = "覚えた済み";
+            } else {
+                toggleBtn.className = "flex-[1.5] py-3.5 px-4 rounded-2xl shadow-sm font-bold active:scale-95 transition-all flex items-center justify-center gap-2 border-2 border-emerald-500 bg-white text-emerald-600 hover:bg-emerald-50";
+                toggleText.textContent = "覚えた！";
+            }
+        }
+
+        function prevCard() {
+            if (fcDeck.length === 0) return;
+            resetCardFlip();
+            fcIndex = (fcIndex - 1 + fcDeck.length) % fcDeck.length;
+            setTimeout(updateFlashcardUI, 80);
+        }
+
+        function nextCard() {
+            if (fcDeck.length === 0) return;
+            resetCardFlip();
+            fcIndex = (fcIndex + 1) % fcDeck.length;
+            setTimeout(updateFlashcardUI, 80);
+        }
+
+        function toggleCurrentLearned() {
+            if (fcDeck.length === 0) return;
+            const el = fcDeck[fcIndex];
+            if (learnedSet.has(el.num)) learnedSet.delete(el.num);
+            else learnedSet.add(el.num);
+            saveProgress();
+            updateFlashcardUI();
+        }
+
+        /* ==========================================
+         * 2. 4択クイズ機能
+         * ========================================== */
+        function startQuiz(customPool = null) {
+            if (customPool) {
+                quizQuestions = [...customPool];
+            } else {
+                quizMode = document.querySelector('input[name="quiz-mode"]:checked').value;
+                const rangeVal = document.getElementById('quiz-range').value;
+                const count = parseInt(document.querySelector('input[name="quiz-count"]:checked').value, 10);
+
+                const pool = getElementsByRange(rangeVal);
+                for (let i = pool.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [pool[i], pool[j]] = [pool[j], pool[i]];
+                }
+                quizQuestions = pool.slice(0, Math.min(count, pool.length));
+            }
+
+            quizCurrentIndex = 0;
+            quizScore = 0;
+            quizWrongList = [];
+
+            document.getElementById('quiz-setup').classList.add('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-active').classList.remove('hidden');
+
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            quizAnswered = false;
+            const q = quizQuestions[quizCurrentIndex];
+            const total = quizQuestions.length;
+
+            document.getElementById('quiz-q-current').textContent = quizCurrentIndex + 1;
+            document.getElementById('quiz-q-total').textContent = total;
+            document.getElementById('quiz-score-live').textContent = quizScore;
+            document.getElementById('quiz-progress-bar').style.width = `${(quizCurrentIndex / total) * 100}%`;
+            document.getElementById('quiz-feedback').classList.add('hidden');
+
+            const labelEl = document.getElementById('quiz-question-label');
+            const mainEl = document.getElementById('quiz-question-main');
+
+            if (quizMode === 'symToName') {
+                labelEl.textContent = "この元素記号の名前は？";
+                mainEl.textContent = q.sym;
+                mainEl.className = "text-6xl sm:text-7xl font-black text-slate-900 my-2";
+            } else if (quizMode === 'nameToSym') {
+                labelEl.textContent = "この元素の記号は？";
+                mainEl.textContent = q.name;
+                mainEl.className = "text-4xl sm:text-5xl font-black text-slate-900 my-4";
+            } else {
+                labelEl.textContent = "この原子番号の元素は？";
+                mainEl.textContent = `No. ${q.num}`;
+                mainEl.className = "text-5xl sm:text-6xl font-black text-slate-900 my-3";
+            }
+
+            const distractors = ELEMENTS.filter(e => e.num !== q.num);
+            for (let i = distractors.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [distractors[i], distractors[j]] = [distractors[j], distractors[i]];
+            }
+            const options = [q, ...distractors.slice(0, 3)];
+            for (let i = options.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [options[i], options[j]] = [options[j], options[i]];
+            }
+
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                let text = opt.name;
+                if (quizMode === 'nameToSym') text = opt.sym;
+                if (quizMode === 'numToName') text = `${opt.name} (${opt.sym})`;
+
+                btn.textContent = text;
+                btn.dataset.num = opt.num;
+                btn.className = "quiz-opt-btn py-4 px-4 bg-white border-2 border-slate-200 rounded-2xl font-bold text-lg text-slate-800 shadow-sm hover:border-indigo-400 hover:bg-indigo-50/40 active:scale-[0.98] transition-all";
+                btn.onclick = () => selectAnswer(opt.num);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectAnswer(selectedNum) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const q = quizQuestions[quizCurrentIndex];
+            const isCorrect = selectedNum === q.num;
+
+            document.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+                btn.disabled = true;
+                const bNum = parseInt(btn.dataset.num, 10);
+                if (bNum === q.num) {
+                    btn.className = "quiz-opt-btn py-4 px-4 bg-emerald-50 border-2 border-emerald-500 rounded-2xl font-bold text-lg text-emerald-700 shadow-sm";
+                } else if (bNum === selectedNum && !isCorrect) {
+                    btn.className = "quiz-opt-btn py-4 px-4 bg-rose-50 border-2 border-rose-500 rounded-2xl font-bold text-lg text-rose-700 shadow-sm";
+                } else {
+                    btn.className = "quiz-opt-btn py-4 px-4 bg-slate-50 border-2 border-slate-200 rounded-2xl font-bold text-lg text-slate-400 opacity-60";
+                }
+            });
+
+            const fb = document.getElementById('quiz-feedback');
+            const fbIcon = document.getElementById('quiz-feedback-icon');
+            const fbTitle = document.getElementById('quiz-feedback-title');
+            const fbDetail = document.getElementById('quiz-feedback-detail');
+
+            if (isCorrect) {
+                quizScore++;
+                document.getElementById('quiz-score-live').textContent = quizScore;
+                fb.className = "rounded-2xl p-4 mb-4 flex items-center justify-between gap-3 bg-emerald-100 text-emerald-900 animate-fade-in";
+                fbIcon.className = "ph-fill ph-check-circle text-3xl text-emerald-600";
+                fbTitle.textContent = "正解！";
+            } else {
+                quizWrongList.push(q);
+                fb.className = "rounded-2xl p-4 mb-4 flex items-center justify-between gap-3 bg-rose-100 text-rose-900 animate-fade-in";
+                fbIcon.className = "ph-fill ph-x-circle text-3xl text-rose-600";
+                fbTitle.textContent = "不正解...";
+            }
+
+            fbDetail.textContent = `${q.sym} は「${q.name}」（原子番号 ${q.num}）`;
+            document.getElementById('quiz-next-btn').textContent = (quizCurrentIndex + 1 === quizQuestions.length) ? "結果を見る" : "次へ";
+            fb.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            quizCurrentIndex++;
+            if (quizCurrentIndex < quizQuestions.length) renderQuestion();
+            else showQuizResult();
+        }
+
+        function showQuizResult() {
+            document.getElementById('quiz-active').classList.add('hidden');
+            document.getElementById('quiz-result').classList.remove('hidden');
+
+            const total = quizQuestions.length;
+            const rate = quizScore / total;
+
+            document.getElementById('result-score').textContent = quizScore;
+            document.getElementById('result-total').textContent = total;
+
+            const msgEl = document.getElementById('result-message');
+            if (rate === 1) msgEl.textContent = "パーフェクト！🎉";
+            else if (rate >= 0.8) msgEl.textContent = "素晴らしいスコア！👏";
+            else if (rate >= 0.5) msgEl.textContent = "いい調子！あと少し！";
+            else msgEl.textContent = "単語帳や周期表で復習しよう！";
+
+            const wrongSec = document.getElementById('result-wrong-section');
+            const wrongListEl = document.getElementById('result-wrong-list');
+            const retryBtn = document.getElementById('btn-retry-wrong');
+            const restartBtn = document.getElementById('btn-quiz-restart');
+
+            if (quizWrongList.length > 0) {
+                wrongSec.classList.remove('hidden');
+                retryBtn.classList.remove('hidden');
+                restartBtn.classList.remove('sm:col-span-2');
+                wrongListEl.innerHTML = quizWrongList.map(el => `
+                    <div class="flex items-center justify-between p-3 bg-rose-50/70 rounded-xl border border-rose-100">
+                        <div class="flex items-center gap-3">
+                            <span class="w-10 h-10 rounded-lg bg-white text-slate-900 font-black flex items-center justify-center shadow-sm text-sm">${el.sym}</span>
+                            <div>
+                                <div class="font-bold text-slate-800 text-sm">${el.name}</div>
+                                <div class="text-[11px] text-slate-500">No. ${el.num} / ${el.cat}</div>
+                            </div>
+                        </div>
+                        <button onclick="openDetailModal(${el.num})" class="text-xs font-bold text-indigo-600 hover:underline px-2">詳細</button>
+                    </div>
+                `).join('');
+            } else {
+                wrongSec.classList.add('hidden');
+                retryBtn.classList.add('hidden');
+                restartBtn.classList.add('sm:col-span-2');
+            }
+        }
+
+        function retryWrongQuestions() {
+            startQuiz(quizWrongList);
+        }
+
+        function quitQuiz() {
+            resetQuizToSetup();
+        }
+
+        function resetQuizToSetup() {
+            document.getElementById('quiz-active').classList.add('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-setup').classList.remove('hidden');
+        }
+
+        /* ==========================================
+         * 3. 周期表（18族 × 4周期）機能
+         * ========================================== */
+        function initPeriodicFiltersAndLegend() {
+            const container = document.getElementById('pt-category-filters');
+            container.innerHTML = PT_FILTERS.map(f => `
+                <button onclick="setPtFilter('${f.id}')" data-filter="${f.id}" class="pt-chip px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${f.id === 'all' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                    ${f.label}
+                </button>
+            `).join('');
+
+            const legend = document.getElementById('pt-legend');
+            legend.innerHTML = Object.entries(CATEGORY_STYLES).map(([cat, style]) => `
+                <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-sm ${style.dot}"></span>
+                    <span>${cat}</span>
+                </div>
+            `).join('');
+        }
+
+        function setPtFilter(filterId) {
+            activePtFilter = filterId;
+            document.querySelectorAll('.pt-chip').forEach(btn => {
+                if (btn.dataset.filter === filterId) {
+                    btn.className = 'pt-chip px-3 py-1.5 rounded-full text-xs font-bold transition-all border bg-slate-800 text-white border-slate-800';
+                } else {
+                    btn.className = 'pt-chip px-3 py-1.5 rounded-full text-xs font-bold transition-all border bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+                }
+            });
+            updatePeriodicHighlights();
+        }
+
+        function renderPeriodicTable() {
+            const grid = document.getElementById('periodic-table-grid');
+            let html = '';
+
+            // 1行目: 族番号ヘッダー (1〜18族)
+            html += `<div class="text-[10px] font-bold text-slate-400 flex items-end justify-center pb-1">周期\\族</div>`;
+            for (let g = 1; g <= 18; g++) {
+                html += `<div class="text-xs font-extrabold text-slate-400 text-center pb-1">${g}</div>`;
+            }
+
+            // 2〜5行目: 第1〜4周期
+            for (let p = 1; p <= 4; p++) {
+                html += `<div class="text-xs font-extrabold text-slate-400 flex items-center justify-center">${p}</div>`;
+                for (let g = 1; g <= 18; g++) {
+                    const el = ELEMENTS.find(e => e.period === p && e.group === g);
+                    if (!el) {
+                        html += `<div class="h-[68px]"></div>`;
+                    } else {
+                        const learned = learnedSet.has(el.num);
+                        const style = CATEGORY_STYLES[el.cat]?.cell || "bg-slate-50 border-slate-200";
+                        html += `
+                            <button onclick="openDetailModal(${el.num})" data-num="${el.num}"
+                                class="pt-cell relative h-[68px] rounded-xl border p-1 flex flex-col items-center justify-between transition-all cursor-pointer shadow-xs hover:scale-105 hover:z-10 hover:shadow-md ${style} ${learned ? 'ring-2 ring-emerald-400/80' : ''}">
+                                <div class="w-full flex items-center justify-between leading-none">
+                                    <span class="text-[10px] font-bold opacity-70">${el.num}</span>
+                                    ${learned ? '<i class="ph-fill ph-check-circle text-emerald-600 text-[12px]"></i>' : ''}
+                                </div>
+                                <div class="text-lg font-black leading-none tracking-tight">${el.sym}</div>
+                                <div class="text-[9px] font-bold leading-none truncate w-full text-center opacity-90">${el.name}</div>
+                            </button>
+                        `;
+                    }
+                }
+            }
+
+            grid.innerHTML = html;
+            updatePeriodicHighlights();
+        }
+
+        function updatePeriodicHighlights() {
+            const query = document.getElementById('pt-search').value.trim().toLowerCase();
+            const onlyUnlearned = document.getElementById('pt-only-unlearned').checked;
+
+            document.querySelectorAll('.pt-cell').forEach(cell => {
+                const num = parseInt(cell.dataset.num, 10);
+                const el = ELEMENTS.find(e => e.num === num);
+                if (!el) return;
+
+                let match = true;
+                if (activePtFilter === 'metal' && !el.isMetal) match = false;
+                else if (activePtFilter === 'nonmetal' && el.isMetal) match = false;
+                else if (activePtFilter !== 'all' && activePtFilter !== 'metal' && activePtFilter !== 'nonmetal' && el.cat !== activePtFilter) match = false;
+
+                if (onlyUnlearned && learnedSet.has(el.num)) match = false;
+
+                if (query) {
+                    const qMatch = el.sym.toLowerCase().includes(query) ||
+                                   el.name.toLowerCase().includes(query) ||
+                                   el.kana.includes(query) ||
+                                   String(el.num) === query;
+                    if (!qMatch) match = false;
+                }
+
+                if (match) {
+                    cell.classList.remove('opacity-20', 'grayscale');
+                } else {
+                    cell.classList.add('opacity-20', 'grayscale');
+                }
+            });
+        }
+
+        /* ==========================================
+         * モーダル処理
+         * ========================================== */
+        function openDetailModal(num) {
+            const el = ELEMENTS.find(e => e.num === num);
+            if (!el) return;
+            modalElementNum = num;
+
+            const badgeStyle = CATEGORY_STYLES[el.cat]?.badge || "bg-slate-100 text-slate-700";
+            document.getElementById('modal-number').textContent = `No. ${el.num}`;
+            const catEl = document.getElementById('modal-category');
+            catEl.textContent = el.cat;
+            catEl.className = `text-xs font-bold px-2.5 py-1 rounded-full ${badgeStyle}`;
+            document.getElementById('modal-symbol').textContent = el.sym;
+            document.getElementById('modal-name').textContent = el.name;
+            document.getElementById('modal-en').textContent = `${el.kana} / ${el.en}`;
+            document.getElementById('modal-weight').textContent = `原子量: ${el.weight}`;
+            document.getElementById('modal-trivia').textContent = el.trivia;
+
+            updateModalLearnedBtn();
+
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function updateModalLearnedBtn() {
+            const btn = document.getElementById('modal-toggle-learned');
+            if (learnedSet.has(modalElementNum)) {
+                btn.className = "w-full py-3.5 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all bg-emerald-500 text-white hover:bg-emerald-600";
+                btn.innerHTML = '<i class="ph-bold ph-check-circle text-lg"></i> 覚えた済み（解除する）';
+            } else {
+                btn.className = "w-full py-3.5 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all border-2 border-emerald-500 bg-white text-emerald-600 hover:bg-emerald-50";
+                btn.innerHTML = '<i class="ph-bold ph-check text-lg"></i> 覚えた！にする';
+            }
+        }
+
+        function toggleModalLearned() {
+            if (modalElementNum === null) return;
+            if (learnedSet.has(modalElementNum)) learnedSet.delete(modalElementNum);
+            else learnedSet.add(modalElementNum);
+            saveProgress();
+            updateModalLearnedBtn();
+            renderPeriodicTable();
+            updateFlashcardUI();
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetProgress() {
+            learnedSet.clear();
+            saveProgress();
+            updateFlashcardUI();
+            renderPeriodicTable();
+            closeResetModal();
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
